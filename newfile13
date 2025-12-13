@@ -1,0 +1,51 @@
+---
+- name: Copy files to remote host and set correct ownership
+  hosts: all
+  become: yes
+
+  vars:
+    ansible_user_name: ansible_user
+    ansible_user_password: "{{ 'rohit' | password_hash('sha512') }}"
+    aws_user_name: aws_user
+    remote_dest: /tmp/don/car
+
+  tasks:
+
+    - name: Create ansible_user on remote host
+      user:
+        name: "{{ ansible_user_name }}"
+        state: present
+        create_home: yes
+        password: "{{ ansible_user_password }}"
+
+    - name: Create aws_user on remote host
+      user:
+        name: "{{ aws_user_name }}"
+        state: present
+        create_home: yes
+
+    - name: Ensure destination directory exists
+      file:
+        path: "{{ remote_dest }}"
+        state: directory
+        owner: "{{ aws_user_name }}"
+        group: "{{ aws_user_name }}"
+        mode: "0755"
+
+    - name: Copy directory to remote host with backup
+      copy:
+        src: /root/boss/
+        dest: "{{ remote_dest }}/"
+        backup: yes
+        owner: "{{ aws_user_name }}"
+        group: "{{ aws_user_name }}"
+        mode: '0755'
+
+    - name: Set ownership and permissions recursively
+      file:
+        path: "{{ remote_dest }}"
+        owner: "{{ aws_user_name }}"
+        group: "{{ aws_user_name }}"
+        recurse: yes
+        mode: "0755"
+
